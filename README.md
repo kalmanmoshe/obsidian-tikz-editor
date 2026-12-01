@@ -1,144 +1,114 @@
-# Compact TikZ Editor for Obsidian
+# TikZ Editor
 
-A small native Obsidian pane built from the actual `tikz-editor` code in
-`vendor/tikz-editor`. It mounts upstream `CanvasPanel` and `SourcePanel`, uses
-the upstream Zustand store and reducers, runs `computeSnapshot`, and renders
-with the upstream parser, semantic evaluator, SVG engine and embedded TeX fonts.
-There is no separate node/edge model, simulated preview, iframe or hosted editor.
+TikZ Editor is a **visual TikZ editor for Obsidian**. Draw arrows and paths, drag nodes into place, and resize shapes directly on the canvas. Your edits update the TikZ source. You can also change a coordinate or tweak a style in the source editor and see the canvas update as you type.
 
-## Use
+You can use it with diagrams you already have in your notes, or make a new diagram and keep it in its own file. The canvas runs locally in Obsidian Desktop and only renders the TikZ and TeX features it supports.
 
-Enable or reload **TikZ Editor** under **Settings → Community plugins**, then
-run **TikZ Editor: Open diagram editor**.
+![TikZ Editor showing a complex-plane contour around two poles, with its LaTeX source below the canvas](images/canvas-and-source.png)
 
-- Choose Select, Node, Arrow, Rectangle or Circle in the small toolbar.
-- Drag a node border/body to move it. Upstream handles resize, rotation and text editing.
-- Use **Edit source** for the real upstream CodeMirror editor. Source edits render
-  on the canvas; visual edits modify the original TikZ through upstream edit actions.
-- Undo/redo uses drawing history for the canvas and CodeMirror history for source.
-- **Save as note** creates a new Markdown note at vault root containing the current
-  TikZ in a fenced block. Ctrl+S in the pane invokes the same save.
-- The last source is saved as plugin draft data and restored on reopening.
-- Zoom and position are saved separately for the draft and each note code block.
-  With automatic fitting off, reopening restores the saved zoom and offsets.
+## Install
 
-One editor pane is supported because upstream state and the active platform are
-currently module singletons. No full docking layout, document tab bar, assistant,
-presentation interface, account controls or application menu is mounted.
+TikZ Editor requires **Obsidian Desktop 1.7.2 or later**.
 
-## Code map
+### From Community plugins
 
-| File | Purpose |
-| --- | --- |
-| `src/main.ts` | Plugin commands and draft persistence |
-| `src/view.ts` | Native ItemView, direct editor import, note export and theme |
-| `src/editor/compact.tsx` and `src/editor/compact.css` | Plugin-owned compact layout, toolbar, example source, clipboard adapter and save controls |
-| `vendor/tikz-editor/packages/app/src/embedding/` | Generic session/render hooks and host boundaries, shared editor component exports |
-| `vendor/tikz-editor/packages/app/src/ui/dock-layout-handle.ts` | Shared layout registry decoupled from the full docking UI |
-| `esbuild.config.mjs` and `build-config.mjs` | Bundle upstream components and scope their stylesheet to the pane |
+Once TikZ Editor is listed, open **Settings → Community plugins → Browse**, search for **TikZ Editor**, then select **Install** and **Enable**.
 
-The plugin owns `mountCompactEditor` in `src/editor/compact.tsx`. It imports generic
-building blocks from `@tikz-editor/app/embedding`. The fork contains no compact
-layout or Obsidian platform adapter. See `ARCHITECTURE.md` for the ownership boundary.
+### From GitHub
 
-## Build and install (PowerShell)
+1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest GitHub release](https://github.com/kalmanmoshe/obsidian-tikz-editor/releases/latest).
+2. Place all three files in `<vault>/.obsidian/plugins/tikz-editor/`. If your vault uses a custom configuration folder, use it in place of `.obsidian`.
+3. Reload Obsidian and enable **TikZ Editor** under **Settings → Community plugins**.
 
-One-time setup: copy `install.local.example.json` to `install.local.json` at the
-project root and set `vaultPath` to your vault folder. `install.local.json` is
-ignored by Git; the committed installer contains no personal vault path. Relative
-paths are resolved from the project root.
+## Features
 
-From the project folder, build and replace the plugin in your configured vault:
+### Draw on the canvas
 
-```powershell
-npm.cmd run build:install
+You can add nodes, arrows, rectangles, and circles from the toolbar, then move them around with **Select**. Use **Line / path** to draw your own paths or **Free hand** to sketch something. If you want to change a specific object, select it and open **Inspector**. You can open **Edit source** at any point to see the TikZ code.
+
+### Edit a diagram you already have in a note
+
+If you already use `tikz` code blocks, open your note in editing view, right-click inside a block, and choose **Edit TikZ code block**. The diagram opens right in the note pane. You can keep editors open in separate tabs or split panes, with one code block per note pane.
+
+When you’re done, choose **Confirm** or press **Ctrl+S** (**Cmd+S** on macOS) to save the changes to the note. **Cancel** discards the edits you made in that session.
+
+To try it out, copy the LaTeX below into a `tikz` code block in any note, then open the editor and move one of the states on the canvas.
+
+![A TikZ automaton with three states, curved transitions, and dashed self-loops open for editing in an Obsidian note](images/edit-in-note.png)
+````md
+```latex
+\begin{tikzpicture}[>=stealth, thick]
+  % Blue transitions read 1; dashed loops read 0.
+  \node[circle, draw=teal, fill=teal!15, minimum size=1.18cm]
+    (q0) at (0,0) {$q_0$};
+  \node[circle, draw=blue, fill=blue!12, minimum size=1.18cm]
+    (q1) at (3.3,0) {$q_1$};
+  \node[circle, draw=violet, fill=violet!16, minimum size=1.18cm]
+    (q2) at (6.6,0) {$q_2$};
+  \draw[teal] (q0.center) circle[radius=.51cm];
+
+  \draw[->, teal] (-1.65,0) -- node[above] {start} (q0.west);
+  \draw[->, blue] (q0.east) -- node[above] {$1$} (q1.west);
+  \draw[->, blue] (q1.east) -- node[above] {$1$} (q2.west);
+  \draw[->, blue] (q2.south)
+    .. controls (6.6,-2.2) and (0,-2.2) ..
+    node[below, pos=.5] {$1$} (q0.south);
+
+  \draw[->, dashed, teal] (q0.120)
+    .. controls (-.87,1.65) and (.87,1.65) ..
+    node[above, pos=.5] {$0$} (q0.60);
+  \draw[->, dashed, blue] (q1.120)
+    .. controls (2.43,1.65) and (4.17,1.65) ..
+    node[above, pos=.5] {$0$} (q1.60);
+  \draw[->, dashed, violet] (q2.120)
+    .. controls (5.73,1.65) and (7.47,1.65) ..
+    node[above, pos=.5] {$0$} (q2.60);
+\end{tikzpicture}
 ```
+````
 
-This builds all runtime code into `main.js` and all editor CSS into `styles.css`,
-backs up the previous installed runtime, and copies those files with the manifest
-and license notices into the vault. It removes obsolete `editor.js` and
-`editor.css` from the installation. Plugin data and other vault files are retained.
-Reload **TikZ Editor** in Obsidian after replacing the files.
+#### Save edits as you go
 
-Override the local configuration for one installation:
+If you want the code block to update while you draw, turn on **Live editing** under **Settings → TikZ Editor**. It’s off by default. You can still choose **Cancel** to undo the edits from that session, including the ones already written to the note. If something else edits the same block during the session, the plugin tells you when it can’t apply or undo your changes.
 
-```powershell
-npm.cmd run build:install -- -VaultPath "D:\MyVault"
-```
+### Keep a diagram in its own file
 
-For a fresh checkout, install dependencies first:
+Right-click a folder in the file explorer and choose **New TikZ**, or run **TikZ Editor: New TikZ** from the command palette. You’ll get a `.tikz` file that saves as you work. You can open existing `.tikz` and `.tex` files the same way you open other files in your vault. If the source has several `tikzpicture` environments, use the picture selector to switch between them.
 
-```powershell
+If another plugin opens the file first, choose **Open in TikZ Editor** from the pane’s **More options** menu. You can switch back with **Back to default view**. To save the file immediately, use **Ctrl+S** or **Cmd+S**.
+
+### Start drawing without creating a file
+
+Run **TikZ Editor: Open diagram editor** from the command palette. The plugin keeps your draft and restores it when you reopen the editor. If you want to keep it as a note, use the pane’s save button or press **Ctrl+S** or **Cmd+S**. The new note goes in the root of your vault.
+
+## Compatibility and troubleshooting
+
+**Can I use my existing TikZ code?** Yes. If your diagram uses a command, option, or library the editor doesn’t support, parts of the preview may be missing or look different from a diagram compiled with LaTeX.
+
+**Where is Edit TikZ code block?** Open the note in editing view and right-click inside a fenced block labeled `tikz`. Make sure the block has a closing fence.
+
+The plugin stores settings, canvas view preferences, and your standalone draft in your vault’s plugin data.
+
+## Development
+
+Use Node.js 24 and npm to build from a fresh clone.
+
+```sh
 git submodule update --init --recursive
-npm.cmd ci
-npm.cmd ci --ignore-scripts --prefix vendor/tikz-editor
-npm.cmd run build:install
+npm ci
+npm ci --ignore-scripts --prefix vendor/tikz-editor
+npm run build
+npm run lint
 ```
 
-`npm.cmd run build` builds without installing. `npm.cmd run lint` and
+The build writes `main.js` and `styles.css` at the repository root. Use the manual installation steps above to test them. For a watched build, use `npm run dev`. On Windows, copy `install.local.example.json` to `install.local.json`, set `vaultPath`, then run `npm run build:install` to build and install into that vault.
 
-For upstream production lint on Windows, use:
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the plugin’s structure and the [editor fork notes](https://github.com/kalmanmoshe/tikz-editor/tree/obsidian-integration/fork) for the upstream integration and sync procedure.
 
-```powershell
-cd vendor/tikz-editor
-node node_modules/eslint/bin/eslint.js "packages/*/src/**/*.{ts,tsx}" "apps/*/src/**/*.{ts,tsx}" --max-warnings=0
-```
+## Issues
 
-`npm run dev` watches the plugin and imported upstream editor source. Both build
-outputs are refreshed together; run `npm run build:install` to copy a production
-build into the vault.
+If you run into a problem or have an idea for the plugin, open an issue on GitHub. For rendering problems, it helps to include a small TikZ example, your operating system, and the versions of Obsidian and TikZ Editor you’re using. [GitHub Issues](https://github.com/kalmanmoshe/obsidian-tikz-editor/issues)
 
-## Scope
+## License and credits
 
-Desktop/main-window integration. Existing note-block editing, inline Markdown
-rendering, referenced external assets and multiple simultaneous editor panes are
-future work. The internal renderer supports the upstream TikZ subset; it is not
-full external TeX compilation. PDF assets and compiled previews are explicitly
-unavailable. Documentation hover downloads are disabled in the compact host.
-Upstream math text rendering and source editing remain intact.
-
-The previous standalone diagram draft, if present, is retained under
-`legacyDiagram` in plugin data. It is not used as the editor's document model.
-
-## Provenance
-
-The complete submodule delta and upstream sync procedure are documented in
-[`vendor/tikz-editor/fork/README.md`](vendor/tikz-editor/fork/README.md).
-`npm run fork:report` lists changes by feature; `npm run fork:check` verifies
-that every changed editor file is classified. `npm run fork:export --
-fork/exports/review` exports the full current delta as grouped Git patches under
-the submodule. See `ARCHITECTURE.md` for the plugin/submodule ownership boundary.
-
-The plugin retains the official `obsidianmd/obsidian-sample-plugin` tooling and
-0-BSD LICENSE. The separate `vendor/tikz-editor` submodule is
-`kalmanmoshe/tikz-editor`, forked from `DominikPeters/tikz-editor`, with upstream
-history and MIT attribution retained.
-Commit changes in the submodule before updating the parent submodule pointer.
-
-The normal plugin build bundles upstream source and uses the committed parsers;
-it does not run lezer-generator. Generated Lezer parser files are build outputs. Do not hand-edit them. This
-integration changes neither grammars nor generated parsers. If a future editing
-feature requires a grammar change, edit its grammar and regenerate deliberately;
-avoid committing line-ending-only regeneration churn.
-
-### Edit a code block in its note pane
-
-Right-click inside a complete `tikz` fenced block and choose **Edit TikZ code block**.
-The drawing editor fills the current note's content area; the Markdown view, file, tab title,
-and note editor stay in place. Changes stay in the drawing editor until you select **Confirm**
-or press Ctrl/Cmd+S to apply them and return to the note. **Cancel** discards the session's changes.
-Under **Settings → TikZ Editor**, enable **Live editing** to update the code block as you work.
-Live editing is off by default. The setting is remembered and takes effect in open editors.
-**Cancel** also undoes changes already applied during a live editing session.
-Switching tabs keeps the editor in its original pane. Navigating that pane to another file
-or closing it cleans up the embedded editor. Unconfirmed changes are never applied on close when
-live editing is off; they are preserved in a recovery note unless you selected **Cancel**.
-If conflicting note edits prevent saving or cancelling, the editor reports the conflict and stays open.
-
-
-### Multiple TikZ editors
-
-Open notes in separate tabs or split panes, then choose **Edit TikZ code block** in each note.
-Each note pane keeps its own drawing editor open; changes apply to its selected block according to
-the **Live editing** setting. **Confirm** or **Cancel** closes only that editor. One block can be edited per note pane.
-Each mounted editor owns an isolated engine runtime, including its store, history and popup host.
+The Obsidian plugin uses the [BSD Zero Clause License](LICENSE). It builds on [Dominik Peters’s TikZ Editor](https://github.com/DominikPeters/tikz-editor), licensed under the MIT License, through the [Obsidian integration fork](https://github.com/kalmanmoshe/tikz-editor/tree/obsidian-integration). The plugin tooling comes from the [Obsidian sample plugin](https://github.com/obsidianmd/obsidian-sample-plugin).

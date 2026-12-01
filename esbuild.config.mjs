@@ -1,12 +1,18 @@
 import * as esbuild from 'esbuild';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import postcss from 'postcss';
 import { createBuildOptions } from './build-config.mjs';
 
 const production = process.argv[2] === 'production';
 const options = createBuildOptions({ production });
+const notices = await Promise.all([
+	readFile(new URL('./LICENSE', import.meta.url), 'utf8'),
+	readFile(new URL('./vendor/tikz-editor/LICENSE', import.meta.url), 'utf8'),
+]);
+const licenseBanner = '/*!\n' + notices.map(notice => notice.trim()).join('\n\n') + '\n*/';
 const context = await esbuild.context({
 	...options,
+	banner: { js: licenseBanner },
 	plugins: [
 		...options.plugins,
 		{
