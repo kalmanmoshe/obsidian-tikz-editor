@@ -11,6 +11,7 @@ const preferenceKeys = [
 
 type SavedEditorPreferences = CanvasPreferences & {
 	canvasViewports: Record<string, CanvasTransform>;
+	editingHintsSeen: Record<string, number>;
 };
 
 type Listener = (preferences: CanvasPreferences) => void;
@@ -25,6 +26,15 @@ export class EditorPreferences {
 
 	get(): SavedEditorPreferences {
 		return this.current;
+	}
+
+	recordEditingHint(id: string): boolean {
+		const counts = this.current.editingHintsSeen;
+		const times = Object.hasOwn(counts, id) ? counts[id] ?? 0 : 0;
+		if (times >= 4) return false;
+		this.current = { ...this.current, editingHintsSeen: { ...counts, [id]: times + 1 } };
+		this.onChange();
+		return true;
 	}
 
 	getViewport(key: string): CanvasTransform | null {
@@ -74,6 +84,7 @@ function readPreferences(value: unknown): SavedEditorPreferences {
 
 	return {
 		canvasViewports: readViewports(saved.canvasViewports),
+		editingHintsSeen: readEditingHints(saved.editingHintsSeen),
 		canvasViewPreferences: {
 			tikz: readViewPreferences(canvas.tikz, true),
 			beamer: readViewPreferences(canvas.beamer, false),
@@ -89,6 +100,14 @@ function readPreferences(value: unknown): SavedEditorPreferences {
 			gaps: readBoolean(snap.gaps, true),
 		},
 	};
+}
+
+function readEditingHints(value: unknown): Record<string, number> {
+	return Object.fromEntries(Object.entries(asRecord(value)).flatMap(([id, count]) =>
+		typeof count === 'number' && Number.isInteger(count) && count >= 0 && count <= 4
+			? [[id, count] as const]
+			: [],
+	));
 }
 
 function readViewports(value: unknown): Record<string, CanvasTransform> {

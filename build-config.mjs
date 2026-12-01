@@ -6,7 +6,7 @@ import { brotliCompress, constants } from 'node:zlib';
 
 const compress = promisify(brotliCompress);
 
-function packedTexFonts(upstream) {
+function packedTexFonts(upstream, outlineAssets) {
 	const fontDataDir = path.join(upstream, 'packages/core/src/text/tex/fonts/data');
 	return {
 		name: 'packed-tex-fonts',
@@ -25,7 +25,13 @@ function packedTexFonts(upstream) {
 				const packed = await compress(json, {
 					params: { [constants.BROTLI_PARAM_QUALITY]: 11 },
 				});
-				const payload = JSON.stringify(packed.toString('base64'));
+				const data = packed.toString('base64');
+				let payload = JSON.stringify(data);
+				if (outlineAssets && relative.startsWith('outlines/')) {
+					const name = '--tikz-editor-glyph-' + path.basename(relative, '.generated.ts');
+					outlineAssets.set(name, data);
+					payload = `getComputedStyle(document.documentElement).getPropertyValue(${JSON.stringify(name)}).trim().slice(1, -1)`;
+				}
 				return {
 					contents: `import { brotliDecompressSync } from 'node:zlib';
 import { Buffer } from 'node:buffer';
@@ -38,7 +44,13 @@ ${source.replace(literal, () => `${match[1]}brotliDecompressSync(Buffer.from(${p
 }
 
 /** Shared production/test bundling: all editor code stays inside its entry bundle. */
-export function createBuildOptions({ entry = 'src/main.ts', outfile = 'main.js', production = true } = {}) {
+export function createBuildOptions({
+	entry = 'src/main.ts',
+	outfile = 'main.js',
+	production = true,
+	fontOutlinesInStylesheet = false,
+	outlineAssets,
+} = {}) {
 	const upstream = path.resolve('vendor/tikz-editor');
 	const alias = Object.fromEntries(
 		['core', 'lang-tikz', 'lezer-tex', 'lezer-tikz'].map(name => [
@@ -99,7 +111,30 @@ export function createBuildOptions({ entry = 'src/main.ts', outfile = 'main.js',
 			'.png': 'dataurl',
 		},
 		plugins: [
-			...(production ? [packedTexFonts(upstream)] : []),
+			...(production ? [packedTexFonts(upstream, outlineAssets)] : []),
+			{
+				name: 'embedded-react-and-hints',
+				setup(build) {
+					// React's document-resource API can append executable scripts. The editor uses
+					// client rendering and has no script resources, so disable those constructors.
+					build.onLoad({ filter: /[/\\]react-dom[/\\]cjs[/\\]react-dom-client\.(production|development)\.js$/ }, async ({ path: file }) => {
+						const source = await readFile(file, 'utf8');
+						const scriptResource = /\b\w+\.createElement\("script"\)/g;
+						if ([...source.matchAll(scriptResource)].length !== 3) {
+							throw new Error('React DOM script resource implementation changed.');
+						}
+						return {
+							resolveDir: path.dirname(file),
+							contents: source.replace(scriptResource, 'rejectScriptResource()') +
+								'\nfunction rejectScriptResource() { throw new Error("Executable script resources are disabled in TikZ Editor."); }\n',
+						};
+					});
+					build.onResolve({ filter: /^\.\/hint-memory$/ }, ({ importer }) => {
+						if (path.basename(importer) === 'useCanvasTextEditSession.ts')
+							return { path: path.resolve('src/editor/editingHints.ts') };
+					});
+				},
+			},
 			{
 				name: 'isolated-editor-runtime',
 				setup(build) {
@@ -107,9 +142,21 @@ export function createBuildOptions({ entry = 'src/main.ts', outfile = 'main.js',
 					build.onResolve({ filter: /^virtual:isolated-editor$/ }, () => ({ path: 'runtime', namespace: 'isolated-editor' }));
 					build.onResolve({ filter: /^virtual:isolated-editor-css$/ }, () => ({ path: 'styles', namespace: 'isolated-editor-css' }));
 					build.onLoad({ filter: /.*/, namespace: 'isolated-editor' }, async () => {
-						const result = await bundleEditor(createBuildOptions({ entry: 'src/editor/compact.tsx', outfile: 'editor-runtime.js', production }));
+						// Obsidian installs main.js and styles.css as a pair. Keep the compressed
+						// outline data in the stylesheet so both files fit under the Sync limit.
+						const fonts = fontOutlinesInStylesheet ? new Map() : undefined;
+						const result = await bundleEditor(createBuildOptions({
+							entry: 'src/editor/compact.tsx',
+							outfile: 'editor-runtime.js',
+							production,
+							outlineAssets: fonts,
+						}));
 						const js = result.outputFiles.find(file => file.path.endsWith('.js')).text;
 						editorCss = result.outputFiles.find(file => file.path.endsWith('.css')).text;
+						if (fonts?.size) {
+							editorCss += ':root{' + [...fonts].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+								.map(([name, data]) => `${name}:"${data}";`).join('') + '}';
+						}
 						return { contents: `import 'virtual:isolated-editor-css';
 export function createEditorRuntime() {
 const module = { exports: {} }; const exports = module.exports;

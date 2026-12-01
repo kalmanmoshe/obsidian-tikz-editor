@@ -1,20 +1,16 @@
 /* The Obsidian content area owns the available size; the editor fills it. */
-.tikz-editor-pane {
+.workspace-leaf .view-content.tikz-editor-pane,
+.workspace-leaf .view-content.tikz-editor-pane-covered {
 	position: relative;
 	min-width: 0;
 	min-height: 0;
-	padding: 0 !important;
+	padding: 0;
 	overflow: hidden;
 }
 
 /* Hide the note visually while preserving its editor, scroll position, and tab. */
-.tikz-editor-pane-covered {
-	position: relative;
-	overflow: hidden !important;
-	padding: 0 !important;
-}
-.tikz-editor-pane-covered > :not(.tikz-editor-pane-overlay) {
-	display: none !important;
+.workspace-leaf .view-content.tikz-editor-pane-covered > :not(.tikz-editor-pane-overlay) {
+	display: none;
 }
 .tikz-editor-pane-overlay {
 	position: absolute;
@@ -34,9 +30,9 @@
 	padding: 4px 8px;
 	border-bottom: 1px solid var(--background-modifier-border);
 }
-.tikz-editor-pane-header {
-	/* Keep Confirm and Cancel accessible when the normal note title bar is disabled. */
-	display: flex !important;
+/* Keep Confirm and Cancel accessible when the normal note title bar is disabled. */
+body .workspace-leaf .view-header.tikz-editor-pane-header:has(> .tikz-editor-pane-bar) {
+	display: flex;
 }
 .tikz-editor-pane-header > .view-header-title-container {
 	display: none;

@@ -4,7 +4,7 @@ import postcss from 'postcss';
 import { createBuildOptions } from './build-config.mjs';
 
 const production = process.argv[2] === 'production';
-const options = createBuildOptions({ production });
+const options = createBuildOptions({ production, fontOutlinesInStylesheet: production });
 const notices = await Promise.all([
 	readFile(new URL('./LICENSE', import.meta.url), 'utf8'),
 	readFile(new URL('./vendor/tikz-editor/LICENSE', import.meta.url), 'utf8'),
@@ -26,10 +26,12 @@ const context = await esbuild.context({
 						throw new Error('Expected one JavaScript bundle and its stylesheet.');
 					const css = postcss.parse(stylesheet.text);
 					css.walkRules(rule => {
+						// Glyph data is retrieved from the document root by the bundled font loader.
+						if (rule.selector === ':root' && rule.first?.prop?.startsWith('--tikz-editor-glyph-')) return;
 						if (rule.parent?.type === 'atrule' && /keyframes$/i.test(rule.parent.name)) return;
 						rule.selectors = rule.selectors.map(selector => {
 							// Obsidian pane chrome is outside the embedded root and already namespaced.
-							if (selector.startsWith('.tikz-editor-pane')) return selector;
+							if (selector.includes('.tikz-editor-pane')) return selector;
 							const scoped = selector.replace(
 								/:root|:host|\bhtml\b|\bbody\b|#root/g,
 								'.tikz-editor-root',
@@ -41,12 +43,16 @@ const context = await esbuild.context({
 								: `.tikz-editor-root.tikz-editor-root ${scoped}`;
 						});
 					});
-					await writeFile('styles.css', css.toString());
+					const cssText = css.toString();
+					if (production && (javascript.contents.length > 5_000_000 || Buffer.byteLength(cssText) > 5_000_000)) {
+						throw new Error('Both main.js and styles.css must fit in the 5 MB Obsidian Sync limit.');
+					}
+					await writeFile('styles.css', cssText);
 					await mkdir('build', { recursive: true });
 					await writeFile('build/metafile.json', JSON.stringify(result.metafile));
 					await writeFile('main.js', javascript.contents);
 					console.log(
-						`main.js ${(javascript.contents.length / 1024 / 1024).toFixed(2)} MB, styles.css ${(stylesheet.text.length / 1024 / 1024).toFixed(2)} MB, metafile.json ${(JSON.stringify(result.metafile).length / 1024).toFixed(1)} KB`,
+						`main.js ${(javascript.contents.length / 1024 / 1024).toFixed(2)} MB, styles.css ${(Buffer.byteLength(cssText) / 1024 / 1024).toFixed(2)} MB, metafile.json ${(JSON.stringify(result.metafile).length / 1024).toFixed(1)} KB`,
 					);
 				});
 			},

@@ -17,6 +17,7 @@ import {
 } from '@tikz-editor/app/embedding';
 import { bindEditorPreferences } from './persistence';
 import type { EditorPreferences } from './preferences';
+import { setHintRecorder } from './editingHints';
 import './host-reset.css';
 import '@tikz-editor/app/embedding/styles.css';
 import './compact.css';
@@ -299,9 +300,9 @@ function CompactEditor({ host, options }: { host: HTMLElement; options: CompactE
 }
 
 export function mountCompactEditor(host: HTMLElement, options: CompactEditorOptions): CompactEditorHandle {
-	const overlays = host.ownerDocument.createElement('div');
-	overlays.className = 'tikz-editor-root tikz-editor-overlays';
+	const overlays = host.ownerDocument.createDocumentFragment().createDiv({ cls: 'tikz-editor-root tikz-editor-overlays' });
 	const memory = new Map<string, string>();
+	setHintRecorder(id => options.preferences.recordEditingHint(id));
 
 	const session = createEditorSession({
 		source: options.source ?? DEFAULT_COMPACT_SOURCE,
@@ -315,8 +316,8 @@ export function mountCompactEditor(host: HTMLElement, options: CompactEditorOpti
 				},
 			},
 			clipboard: {
-				readText: () => navigator.clipboard.readText(),
-				writeText: text => navigator.clipboard.writeText(text),
+				readText: () => host.win.navigator.clipboard.readText(),
+				writeText: text => host.win.navigator.clipboard.writeText(text),
 			},
 		},
 	});

@@ -9,6 +9,7 @@ export default defineConfig(
 		'dist',
 		'esbuild.config.mjs',
 		'build-config.mjs',
+		'scripts/build.mjs',
 		'licenses.mjs',
 		'build/**',
 		'tests/*.mjs',
