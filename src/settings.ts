@@ -10,19 +10,28 @@ export function readSettings(value: unknown): TikzEditorSettings {
 	return { liveEditing: typeof saved.liveEditing === 'boolean' ? saved.liveEditing : false };
 }
 
-// Keep compatibility with Obsidian 1.7.2, before the declarative settings API.
 export class TikzEditorSettingTab extends PluginSettingTab {
 	constructor(private plugin: TikzEditorPlugin) {
 		super(plugin.app, plugin);
 	}
 
+	getSettingDefinitions() {
+		return [{
+			name: 'Live editing',
+			desc: 'Apply code block changes to the note as you edit. Turn off to review changes before confirming. Cancel discards the session’s changes in either mode.',
+			render: (setting: Setting) => {
+				setting.addToggle(toggle => toggle
+					.setValue(this.plugin.settings.liveEditing)
+					.onChange(enabled => this.plugin.setLiveEditing(enabled)));
+			},
+		}];
+	}
+
+	// Obsidian versions before 1.13 render settings through display().
 	display(): void {
 		this.containerEl.empty();
-		new Setting(this.containerEl)
-			.setName('Live editing')
-			.setDesc('Apply code block changes to the note as you edit. Turn off to review changes before confirming. Cancel discards the session’s changes in either mode.')
-			.addToggle(toggle => toggle
-				.setValue(this.plugin.settings.liveEditing)
-				.onChange(enabled => this.plugin.setLiveEditing(enabled)));
+		for (const { name, desc, render } of this.getSettingDefinitions()) {
+			render(new Setting(this.containerEl).setName(name).setDesc(desc));
+		}
 	}
 }

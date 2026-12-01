@@ -92,7 +92,7 @@ export function registerTexFiles(plugin: Plugin, preferences: EditorPreferences)
 		}
 
 		menu.addItem(item => item
-			.setTitle('Open in TikZ Editor')
+			.setTitle('Open in TikZ editor')
 			.setIcon('shapes')
 			.setSection('view')
 			.onClick(() => leaf.setViewState({

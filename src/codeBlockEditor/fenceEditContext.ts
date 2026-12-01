@@ -2,7 +2,7 @@ import type { Editor, TFile } from 'obsidian';
 import type TikzEditorPlugin from '../main';
 
 export const codeBlockDelimiterRegex = /^ {0,3}(?:`{3,}|~{3,})/;
-export const latexCodeBlockLanguageRegex = /^ {0,3}(?:`{3,}|~{3,})[ \t]*(tikz|luatikz)(?=\s|$)/i;
+export const latexCodeBlockLanguageRegex = /^ {0,3}(?:`{3,}|~{3,})[ \t]*(tikz|luatikz|latex|latexsvg|ketex)(?=\s|$)/i;
 
 export function extractCodeBlockLanguage(text: string): string | undefined {
 	return text.split('\n')[0]?.match(latexCodeBlockLanguageRegex)?.[1]?.toLowerCase();
