@@ -300,7 +300,7 @@ function CompactEditor({ host, options }: { host: HTMLElement; options: CompactE
 }
 
 export function mountCompactEditor(host: HTMLElement, options: CompactEditorOptions): CompactEditorHandle {
-	const overlays = host.ownerDocument.createDocumentFragment().createDiv({ cls: 'tikz-editor-root tikz-editor-overlays' });
+	const overlays = host.ownerDocument.adoptNode(createDiv({ cls: 'tikz-editor-root tikz-editor-overlays' }));
 	const memory = new Map<string, string>();
 	setHintRecorder(id => options.preferences.recordEditingHint(id));
 

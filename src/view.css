@@ -31,7 +31,7 @@
 	border-bottom: 1px solid var(--background-modifier-border);
 }
 /* Keep Confirm and Cancel accessible when the normal note title bar is disabled. */
-body .workspace-leaf .view-header.tikz-editor-pane-header:has(> .tikz-editor-pane-bar) {
+body:not(.show-view-header):not(.is-phone) .workspace-leaf .view-header.tikz-editor-pane-header {
 	display: flex;
 }
 .tikz-editor-pane-header > .view-header-title-container {

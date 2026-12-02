@@ -38,7 +38,8 @@
         "vendor/tikz-editor/packages/app/src/platform/types.ts"
       ],
       "@tikz-editor/app/store/types": [
-        "vendor/tikz-editor/packages/app/src/store/types.ts"
+        "vendor/tikz-editor/packages/app/src/store/types.ts",
+        "types/tikz-editor/store.d.ts"
       ],
       "@tikz-editor/app/workspace": [
         "vendor/tikz-editor/packages/app/src/ui/workspace-apply.ts"
@@ -77,7 +78,8 @@
         "vendor/tikz-editor/packages/lezer-tikz/src/grammar/tikz-parser.terms.ts"
       ],
       "@tikz-editor/app/embedding": [
-        "vendor/tikz-editor/packages/app/src/embedding/index.ts"
+        "vendor/tikz-editor/packages/app/src/embedding/index.ts",
+        "types/tikz-editor/embedding.d.ts"
       ],
       "react": [
         "vendor/tikz-editor/node_modules/@types/react/index.d.ts"
@@ -102,6 +104,7 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
+    "types/**/*.d.ts",
     "vendor/tikz-editor/packages/app/src/types/*.d.ts",
     "vendor/tikz-editor/apps/web/src/vite-env.d.ts"
   ]
