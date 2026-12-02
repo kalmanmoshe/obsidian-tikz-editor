@@ -1,9 +1,9 @@
 {
-  "id": "tikz-editor",
-  "name": "TikZ Editor",
-  "version": "0.1.0",
-  "minAppVersion": "1.7.2",
-  "description": "Visually edit TikZ diagrams on an interactive canvas. Draw shapes, drag nodes, and edit TikZ source in Markdown notes or standalone files.",
-  "author": "kalmanmoshe",
-  "isDesktopOnly": true
+	"id": "tikz-editor",
+	"name": "TikZ Editor",
+	"version": "0.1.1",
+	"minAppVersion": "1.7.2",
+	"description": "Visually edit TikZ diagrams on an interactive canvas. Draw shapes, drag nodes, and edit TikZ source in Markdown notes or standalone files.",
+	"author": "kalmanmoshe",
+	"isDesktopOnly": true
 }
