@@ -1,10 +1,17 @@
 import { build as bundleEditor } from 'esbuild';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { brotliCompress, constants } from 'node:zlib';
 
 const compress = promisify(brotliCompress);
+
+export function editorSource(production) {
+	const submodule = path.resolve('vendor/tikz-editor');
+	if (!production && existsSync(path.join(submodule, 'node_modules/.package-lock.json'))) return submodule;
+	return path.resolve('node_modules/tikz-editor');
+}
 
 function packedTexFonts(upstream, outlineAssets) {
 	const fontDataDir = path.join(upstream, 'packages/core/src/text/tex/fonts/data');
@@ -51,7 +58,7 @@ export function createBuildOptions({
 	fontOutlinesInStylesheet = false,
 	outlineAssets,
 } = {}) {
-	const upstream = path.resolve('vendor/tikz-editor');
+	const upstream = editorSource(production);
 	const alias = Object.fromEntries(
 		['core', 'lang-tikz', 'lezer-tex', 'lezer-tikz'].map(name => [
 			`@tikz-editor/${name}`,
@@ -60,7 +67,9 @@ export function createBuildOptions({
 	);
 	alias['@tikz-editor/app/embedding'] = path.join(upstream, 'packages/app/src/embedding/index.ts');
 	alias['@tikz-editor/app/embedding/styles.css'] = path.join(upstream, 'packages/app/src/embedding/styles.css');
-	for (const name of ['react', 'react-dom']) alias[name] = path.join(upstream, 'node_modules', name);
+	for (const name of ['react', 'react-dom']) {
+		alias[name] = path.resolve('node_modules', name);
+	}
 	return {
 		entryPoints: [path.resolve(entry)],
 		outfile,
@@ -115,18 +124,22 @@ export function createBuildOptions({
 			{
 				name: 'embedded-react-and-hints',
 				setup(build) {
-					// React's document-resource API can append executable scripts. The editor uses
-					// client rendering and has no script resources, so disable those constructors.
+					// A script element is never needed in the embedded renderer. Disable both
+					// React's executable resources and its inert script JSX fallback.
 					build.onLoad({ filter: /[/\\]react-dom[/\\]cjs[/\\]react-dom-client\.(production|development)\.js$/ }, async ({ path: file }) => {
 						const source = await readFile(file, 'utf8');
 						const scriptResource = /\b\w+\.createElement\("script"\)/g;
-						if ([...source.matchAll(scriptResource)].length !== 3) {
-							throw new Error('React DOM script resource implementation changed.');
+						const inertScript = /\b\w+ = \w+\.createElement\("div"\);\s+\w+\.innerHTML = "<script>\\x3c\/script>";\s+\w+ = \w+\.removeChild\(\s*\w+\.firstChild\s*\);/g;
+						if ([...source.matchAll(scriptResource)].length !== 3 || [...source.matchAll(inertScript)].length !== 1) {
+							throw new Error('React DOM script construction changed.');
 						}
+						const contents = source
+							.replace(scriptResource, 'rejectScriptResource()')
+							.replace(inertScript, 'rejectScriptResource();');
 						return {
 							resolveDir: path.dirname(file),
-							contents: source.replace(scriptResource, 'rejectScriptResource()') +
-								'\nfunction rejectScriptResource() { throw new Error("Executable script resources are disabled in TikZ Editor."); }\n',
+							contents: contents +
+								'\nfunction rejectScriptResource() { throw new Error("Script elements are disabled in TikZ Editor."); }\n',
 						};
 					});
 					build.onResolve({ filter: /^\.\/hint-memory$/ }, ({ importer }) => {

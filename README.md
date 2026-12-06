@@ -91,17 +91,17 @@ The plugin stores settings, canvas view preferences, and your standalone draft i
 
 ## Development
 
-Use Node.js 24 and npm to build from a fresh clone.
+Use Node.js 24 and npm to build from a fresh clone or a source archive.
 
 ```sh
-git submodule update --init --recursive
 npm ci
-npm ci --ignore-scripts --prefix vendor/tikz-editor
 npm run build
 npm run lint
 ```
 
-The build writes `main.js` and `styles.css` at the repository root. Use the manual installation steps above to test them. For a watched build, use `npm run dev`. On Windows, copy `install.local.example.json` to `install.local.json`, set `vaultPath`, then run `npm run build:install` to build and install into that vault.
+The build writes `main.js` and `styles.css` at the repository root. Both files are required because the stylesheet includes the offline TeX glyph outlines. For a watched build, use `npm run dev`. On Windows, copy `install.local.example.json` to `install.local.json`, set `vaultPath`, then run `npm run build:install` to build and install into that vault.
+
+Production builds use the fork's commit-pinned source archive from `package-lock.json`. To work on the fork locally, run `git submodule update --init --recursive` and `npm ci --ignore-scripts --prefix vendor/tikz-editor` before `npm run dev`. When updating the submodule revision, update the `tikz-editor` archive URL in `package.json` and refresh the lockfile to match.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the plugin’s structure and the [editor fork notes](https://github.com/kalmanmoshe/tikz-editor/tree/obsidian-integration/fork) for the upstream integration and sync procedure.
 

@@ -1,15 +1,16 @@
 import * as esbuild from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import postcss from 'postcss';
-import { createBuildOptions } from './build-config.mjs';
+import { createBuildOptions, editorSource } from './build-config.mjs';
+import path from 'node:path';
 
 const production = process.argv[2] === 'production';
 const options = createBuildOptions({ production, fontOutlinesInStylesheet: production });
 const notices = await Promise.all([
 	readFile(new URL('./LICENSE', import.meta.url), 'utf8'),
-	readFile(new URL('./vendor/tikz-editor/LICENSE', import.meta.url), 'utf8'),
+	readFile(path.join(editorSource(production), 'LICENSE'), 'utf8'),
 ]);
-const licenseBanner = '/*!\n' + notices.map(notice => notice.trim()).join('\n\n') + '\n*/';
+const licenseBanner = '/*!\n' + notices.map(notice => notice.replace(/\r\n/g, '\n').trim()).join('\n\n') + '\n*/';
 const context = await esbuild.context({
 	...options,
 	banner: { js: licenseBanner },
@@ -24,6 +25,8 @@ const context = await esbuild.context({
 					const stylesheet = result.outputFiles.find(file => file.path.endsWith('.css'));
 					if (!javascript || !stylesheet)
 						throw new Error('Expected one JavaScript bundle and its stylesheet.');
+					if (production && /\bcreateElement\s*\(\s*['"]script['"]|<script\b/i.test(javascript.text))
+						throw new Error('Production JavaScript contains script-element construction.');
 					const css = postcss.parse(stylesheet.text);
 					css.walkRules(rule => {
 						// Glyph data is retrieved from the document root by the bundled font loader.
