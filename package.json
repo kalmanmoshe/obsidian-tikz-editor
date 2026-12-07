@@ -1,6 +1,6 @@
 {
   "name": "obsidian-tikz-editor",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Compact native Obsidian integration of the upstream TikZ Editor canvas and engine.",
   "main": "main.js",
   "type": "module",
